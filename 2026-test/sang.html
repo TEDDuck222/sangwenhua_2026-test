@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2026 低电量人类确诊系统</title>
+    <style>
+        /* 基础变量设定：完全对齐最终 Figma 视觉 */
+        :root {
+            --bg-color: #FAFAFA;       
+            --text-color: #1A1A1A;     
+            --border-color: #1A1A1A;   
+            --accent-green: #10B981;   
+            --shadow-color: #1A1A1A;   
+        }
+
+        * { 
+            box-sizing: border-box; margin: 0; padding: 0; 
+            -webkit-tap-highlight-color: transparent; 
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden; 
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px; 
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            padding-top: 10px;
+            padding-bottom: 40px;
+        }
+
+        .hidden { display: none !important; }
+
+        /* ====== 通用卡片 ====== */
+        .card {
+            background: #FFFFFF;
+            border: 3px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px 24px;
+            box-shadow: 6px 6px 0px var(--shadow-color);
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+        }
+
+        /* 标题排版 */
+        .title { font-size: 24px; font-weight: 900; line-height: 1.4; margin-bottom: 16px; }
+        .subtitle { font-size: 15px; color: #555; line-height: 1.6; margin-bottom: 30px; }
+
+        /* ====== 按钮 ====== */
+        .btn {
+            display: block; width: 100%; padding: 16px; font-size: 16px; font-weight: bold;
+            text-align: left; background: #FFFFFF; color: var(--text-color);
+            border: 3px solid var(--border-color); border-radius: 12px;
+            box-shadow: 4px 4px 0px var(--shadow-color); cursor: pointer;
+            transition: all 0.1s ease; margin-bottom: 16px; line-height: 1.5;
+            user-select: none; touch-action: manipulation; 
+        }
+        .btn:active { transform: translate(4px, 4px); box-shadow: 0px 0px 0px var(--shadow-color); }
+        .btn-primary { background-color: var(--accent-green); color: #FFFFFF; text-align: center; }
+        .option-btn:hover { background-color: #F0FDF4; border-color: var(--accent-green); }
+
+        /* 进度条与加载 */
+        .progress-wrapper { width: 100%; height: 12px; border: 2px solid var(--border-color); border-radius: 6px; margin-bottom: 24px; background: #FFF; overflow: hidden; }
+        .progress-bar { height: 100%; background-color: var(--accent-green); width: 0%; transition: width 0.3s ease; }
+        .progress-text { font-size: 14px; font-weight: bold; margin-bottom: 8px; }
+        .loader-wrapper { text-align: center; padding: 40px 0; }
+        .loader-icon { font-size: 48px; margin-bottom: 20px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.1); opacity: 0.7; } 100% { transform: scale(1); opacity: 1; } }
+
+        /* ================= 结果页排版 (对齐最终效果图) ================= */
+        .result-header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin-bottom: 20px; padding: 0 4px;
+        }
+        .result-header span { font-size: 12px; color: #555; font-weight: bold; letter-spacing: 1px;}
+        .result-header .icon-circle { 
+            width: 24px; height: 24px; border: 2px solid #000; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px;
+        }
+
+        /* 主次卡片统一白底+硬阴影 */
+        .result-block {
+            position: relative; background: #FFFFFF; border: 3px solid var(--border-color);
+            border-radius: 16px; padding: 30px 20px; box-shadow: 6px 6px 0px var(--shadow-color);
+            margin-bottom: 24px; 
+        }
+
+        /* IP 图片右侧破框悬浮 (调整层级和大小) */
+        .ip-illustration {
+            position: absolute;
+            right: -10px;
+            top: -45px;
+            width: 160px; /* 放大IP，增强视觉冲击力 */
+            height: auto;
+            z-index: 10;
+            pointer-events: none; 
+            filter: drop-shadow(2px 4px 0px rgba(0,0,0,0.1)); /* 增加一点自然的立体阴影 */
+        }
+        .aux-illustration {
+            top: -30px; 
+            right: -10px;
+            width: 150px;
+        }
+
+        /* 绿色胶囊标签 */
+        .badge {
+            display: inline-flex; align-items: center; background: var(--accent-green); color: #FFFFFF;
+            padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold;
+            margin-bottom: 20px; border: 2px solid var(--border-color); 
+        }
+
+        /* 文字排版细节 */
+        .res-title { font-size: 34px; font-weight: 900; line-height: 1.2; margin-bottom: 12px; }
+        .res-battery { font-size: 14px; color: var(--accent-green); font-weight: 900; margin-bottom: 16px; }
+        .res-short { font-size: 15px; font-weight: 900; margin-bottom: 20px; line-height: 1.5; color: var(--text-color); }
+        .res-desc { font-size: 14px; color: #555; line-height: 1.7; margin-bottom: 16px; }
+        .res-prescription { font-size: 14px; color: #555; line-height: 1.7; }
+
+        /* 底部按钮组 */
+        .action-buttons { display: flex; gap: 12px; margin-top: 10px; }
+        .btn-outline { background: #FFFFFF; color: var(--text-color); flex: 1; text-align: center; padding: 16px 0; }
+        
+        /* 底部版权 */
+        .footer-text { text-align: center; font-size: 10px; color: #AAA; margin-top: 20px; line-height: 1.5; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="startPage" class="card">
+        <h1 class="title">2026<br>低电量人类<br>确诊系统 🔋</h1>
+        <p class="subtitle">你卷不动，又躺不平。<br><br>别内耗了，你没病，你只是进化出了这个时代的顶级防御天赋。本测试将扫描你的精神波段，找出你的隐藏基因。</p>
+        <button class="btn btn-primary" style="text-align: center;" onclick="startQuiz()">开始扫描脑电波</button>
+    </div>
+
+    <div id="quizPage" class="card hidden">
+        <div class="progress-text" id="progressText">进度 1 / 16</div>
+        <div class="progress-wrapper"><div class="progress-bar" id="progressBar"></div></div>
+        <h2 class="title" id="questionText" style="font-size: 18px; margin-bottom: 20px;">题目...</h2>
+        <div id="optionsContainer"></div>
+    </div>
+
+    <div id="loadingPage" class="card hidden loader-wrapper">
+        <div class="loader-icon">🪫 ➔ 🔋</div>
+        <h2 class="title" style="font-size: 20px;">正在比对低电量数据库...</h2>
+        <p style="color: #666; font-size: 14px;">正在提取你的隐性防御基因</p>
+    </div>
+
+    <div id="resultPage" class="hidden" style="width: 100%;">
+        
+        <div class="result-header">
+            <span>✉ 最终诊断：检查你的诊断报告！</span>
+            <div class="icon-circle">!</div>
+        </div>
+
+        <div class="result-block">
+            <img class="ip-illustration" id="domImage" src="" alt="IP">
+            
+            <div class="badge">⊙ 叮咚～你的诊断已完成！</div>
+            <h1 class="res-title" id="dominantTitle">【结果加载中】</h1>
+            <p class="res-battery" id="dominantBattery">当前默认电量: --%</p>
+            <p class="res-short" id="dominantShort">...</p>
+            <div class="res-desc" id="dominantDesc">...</div>
+            <div class="res-prescription" id="dominantPrescription">...</div>
+        </div>
+
+        <div class="result-block">
+            <img class="ip-illustration aux-illustration" id="auxImage" src="" alt="IP">
+            
+            <div class="badge">⊙ 潜伏辅助基因(约30%)</div>
+            <h2 class="res-title" style="font-size: 28px; margin-bottom: 16px;" id="auxiliaryTitle">【结果加载中】</h2>
+            <div class="res-desc" id="auxiliaryDesc" style="margin-bottom: 0;">...</div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-outline" onclick="location.reload()">再测一次</button>
+            <button class="btn btn-primary" style="flex: 1.8; text-align: center; padding: 16px 0;">➦ 截屏分享“确诊单”</button>
+        </div>
+
+        <div class="footer-text">
+            © 2026 LOW BATTERY HUMAN DIAGNOSIS SYSTEM. ALL RIGHTS RESERVED.
+        </div>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "1. 周末老板群发“下午全员团建”。你的反应：", options: [ { text: "A. 算好性价比，迅速编个完美借口请假。", type: "A" }, { text: "B. 肉体去了，灵魂抽离，全程当NPC。", type: "B" }, { text: "C. 当场破防，光是想到假笑能量就清零。", type: "C" }, { text: "D. 默默往包里塞降噪耳机和充电宝保命。", type: "D" } ] },
+        { q: "2. 醒来看到工作群99+未读消息：", options: [ { text: "A. 没艾特我没发生。废话不看。", type: "A" }, { text: "B. 当成荒诞职场喜剧，看个热闹。", type: "B" }, { text: "C. 感到窒息，做足心理建设才敢点开。", type: "C" }, { text: "D. 强迫症发作，点掉所有红点并分类。", type: "D" } ] },
+        { q: "3. 老板开会激情画大饼，畅想公司上市：", options: [ { text: "A. 没写进工资条的钱，一律按放屁处理。", type: "A" }, { text: "B. 看破不说破，静静看他发疯。", type: "B" }, { text: "C. 压迫感太强，只想把自己缩成一团。", type: "C" }, { text: "D. “请问具体执行SOP和排期表在哪？”", type: "D" } ] },
+        { q: "4. 没人打扰的完美周末，你最想：", options: [ { text: "A. 维持绝对静止，非必要不翻身。", type: "A" }, { text: "B. 漫无目的上网，思考宇宙的边界。", type: "B" }, { text: "C. 裹着被子看剧听歌，尽情释放情绪。", type: "C" }, { text: "D. 把房间彻底打扫一遍，极度舒适。", type: "D" } ] },
+        { q: "5. 别人劝你“多去社交破圈”：", options: [ { text: "A. 社交是负收益，我的精力很贵。", type: "A" }, { text: "B. 你们玩地球游戏，我只想在云端发呆。", type: "B" }, { text: "C. 开始内耗，但我真的怕处理人际关系。", type: "C" }, { text: "D. 有明确议程就行，闲聊纯属浪费生命。", type: "D" } ] },
+        { q: "6. 同事在群里为推卸责任疯狂吵架：", options: [ { text: "A. 觉得人类失去逻辑时，极其愚蠢。", type: "A" }, { text: "B. 脑内把他们想象成两只互啄的菜鸡。", type: "B" }, { text: "C. 吸入戾气，感到一阵生理性疲惫。", type: "C" }, { text: "D. 烦死了，能不能先把责任划分表填了？", type: "D" } ] },
+        { q: "7. 不熟的同事找你帮个大麻烦：", options: [ { text: "A. 评估太麻烦，直接发个百度链接打发。", type: "A" }, { text: "B. 发个高深莫测的表情包，已读不回。", type: "B" }, { text: "C. 不好意思拒绝，边骂边委屈地干完。", type: "C" }, { text: "D. 甩个模板：“按格式填好需求再找我”。", type: "D" } ] },
+        { q: "8. 面对“卷不动又躺不平”的社会，你靠什么防御？", options: [ { text: "A. 顶级钝感力，我不上心就没人能PUA我。", type: "A" }, { text: "B. 抽离现实，把人生当成一场体验游戏。", type: "B" }, { text: "C. 找个温暖的电子树洞抱团取暖。", type: "C" }, { text: "D. 抓住能掌控的小事，用秩序对抗失控。", type: "D" } ] },
+        { q: "9. 工作犯了小错被批评，下班后：", options: [ { text: "A. 明天改了就行，绝不把情绪带进生活。", type: "A" }, { text: "B. 想到地球只是一粒沙，瞬间释怀。", type: "B" }, { text: "C. 脑内回放50遍，脚趾抠地，彻夜难眠。", type: "C" }, { text: "D. 连夜修改检查清单，确保绝不再犯。", type: "D" } ] },
+        { q: "10. 你最想要的“无痛沟通方式”：", options: [ { text: "A. 罗列要点，没废话，直接说事。", type: "A" }, { text: "B. 最好脑电波交流，不用解释细节。", type: "B" }, { text: "C. 语气温柔带Emoji，照顾我的情绪。", type: "C" }, { text: "D. 格式工整的邮件，有明确DDL。", type: "D" } ] },
+        { q: "11. 职场上你最恶心哪种人？", options: [ { text: "A. 满嘴跑火车、逻辑漏洞百出的人。", type: "A" }, { text: "B. 鼠目寸光、为苍蝇腿利益争破头的人。", type: "B" }, { text: "C. 说话阴阳怪气、毫无同理心的人。", type: "C" }, { text: "D. 办事没章法、永远在破坏规矩的人。", type: "D" } ] },
+        { q: "12. 极度焦虑快撑不下去时，什么能让你踏实？", options: [ { text: "A. 看到存款余额，或解开一个逻辑死结。", type: "A" }, { text: "B. 突然顿悟了事情本质，看清未来走向。", type: "B" }, { text: "C. 缩在被窝里抱紧宠物大哭一场。", type: "C" }, { text: "D. 按部就班地执行日常雷打不动的时间表。", type: "D" } ] },
+        { q: "13. 网上冲浪最爱看什么？", options: [ { text: "A. 纯干货、直接拿来用的效率工具。", type: "A" }, { text: "B. 脑洞大开的宇宙探索或底层逻辑拆解。", type: "B" }, { text: "C. 治愈系vlog或引发共鸣的伤感文案。", type: "C" }, { text: "D. 沉浸式收纳、笔记整理等强迫症福音。", type: "D" } ] },
+        { q: "14. 遇到“麻烦”时，你通常：", options: [ { text: "A. 能用钱或工具解决的，绝不浪费精力。", type: "A" }, { text: "B. 惹不起躲得起，干脆绕过去。", type: "B" }, { text: "C. 怕给别人添麻烦，也怕被找麻烦，疯狂内耗。", type: "C" }, { text: "D. 烦躁一秒后，按流程一步步拆解处理。", type: "D" } ] },
+        { q: "15. (核心认同) 必须贴个标签，你认同自己是：", options: [ { text: "A. 感情淡薄的节能机器。", type: "A" }, { text: "B. 游离在地球外的观察者。", type: "B" }, { text: "C. 极易破碎的敏感灵魂。", type: "C" }, { text: "D. 混乱世界的最后防线。", type: "D" } ] },
+        { q: "16. (逃离幻想) 你的终极逃离幻想是变成：", options: [ { text: "A. 一块没知觉、没人打扰的石头。", type: "A" }, { text: "B. 一朵高高在上、什么都不管的云。", type: "B" }, { text: "C. 一团被温暖棉花包裹的史莱姆。", type: "C" }, { text: "D. 一个全自动运行、绝对不出错的齿轮。", type: "D" } ] }
+    ];
+
+    // --- 极度关键：精准匹配压缩包里的文件名（包括空格） ---
+    const dominantData = {
+        "A": { 
+            titleHTML: "淡学<br>卡皮巴拉", 
+            battery: "50%", 
+            imgUrl: "./淡学卡皮巴拉.png", 
+            short: "极其稳定,只要不逼我社交就不会掉电。",
+            desc: "✨在全员发疯的2026年，你掌握了最高级的“淡学”奥义。世界破破烂烂，你在工位泡温泉。别人卷生卷死，你只关心底层逻辑和准时下班。面对老板画饼，内心毫无波澜；遇到情绪勒索，默默拔掉网线。",
+            prescription: "💡处方：继续保持边界感。能用工具和钱解决的麻烦，绝不浪费精力。你的理智就是免死金牌，今天也辛苦了，安心躺平吧！"
+        },
+        "B": { 
+            titleHTML: "云端<br>小水母", 
+            battery: "15%", 
+            imgUrl: "./云端小水母 .png",  // 注意这里的空格，已对齐压缩包文件名
+            short: "漏电极快，随时准备飘走。",
+            desc: "✨你这副“活人微死”的状态，简直太棒了。你不是没在听，你只是灵魂已经飘到了平流层。老板画的饼到你这自动变成白噪音。不轻易共情、不盲目入局，意味着你极难被外界的精神PUA操控。",
+            prescription: "💡处方：接受自己是个充电慢的物种。在这片拥挤的深海里，顺着水流柔软地漂浮，保持透明。今天也辛苦了，安心躺平吧！"
+        },
+        "C": { 
+            titleHTML: "流泪<br>猫猫头", 
+            battery: "20%", 
+            imgUrl: "./流泪猫猫头.png",
+            short: "充电两小时，被骂一句秒归零。",
+            desc: "✨你对这个世界的粗糙有着极高的过敏反应，哪怕一点点职场恶意都能让你内耗半天。你总是边委屈边把活干完。不要为你的敏感感到羞耻，在这个全员冷漠的机器时代，你的“高共情力”是极其稀缺的治愈天赋。",
+            prescription: "💡处方：想哭就哭吧，不需要假装坚强。给自己找个温暖的电子树洞。保护好柔软，今天也辛苦了，安心躺平吧！"
+        },
+        "D": { 
+            titleHTML: "SOP<br>圣体", 
+            battery: "80%", 
+            imgUrl: "./SOP 圣体 .png",  // 注意这里的空格，已对齐压缩包文件名
+            short: "只要计划被打乱，电量瞬间崩溃。",
+            desc: "✨欢迎来到混乱世界的最后一道防线。在这个随时会崩塌的草台班子里，你试图用表格和雷打不动的日程，给自己搭建无菌舱。别人觉得你死板，其实他们不懂“秩序”的含金量。这能把一团乱麻格式化的能力，是你安身立命的结界。",
+            prescription: "💡处方：不要逼自己去迎合混乱的人和事。守住时间表和文件夹，只要结界不破，没人能打倒你。今天也辛苦了，安心躺平吧！"
+        }
+    };
+
+    const auxiliaryData = {
+        "A": { titleHTML: "淡学<br>卡皮巴拉", imgUrl: "./淡学卡皮巴拉.png", desc: "✨系统检测到你潜藏着约30%的【卡皮巴拉】基因。<br><br>💡意味着在你的主导性格下，隐藏着一个冷酷的“拔线开关”。一旦外界消耗超过临界点，你会瞬间切断所有情绪，用绝对理智来保全自己，这是你最硬的铠甲。" },
+        "B": { titleHTML: "云端<br>小水母", imgUrl: "./云端小水母 .png", desc: "✨令人惊讶的是，你体内游离着约30%的【小水母】基因。<br><br>💡不管平时多入戏，灵魂深处总有一块处于“上帝视角”。在极度疲惫时，你会随时触发灵魂抽离，把一切当成荒诞游戏，瞬间出戏保平安！" },
+        "C": { titleHTML: "流泪<br>猫猫头", imgUrl: "./流泪猫猫头.png", desc: "✨极其罕见的是，你保留了约30%的【流泪猫猫头】基因。<br><br>💡在保护色之下，其实藏着极易破碎的柔软。你可能白天是个无情打工人，深夜却会偷偷内耗共情，这是你在机器时代最珍贵的底线。" },
+        "D": { titleHTML: "SOP<br>圣体", imgUrl: "./SOP 圣体 .png", desc: "✨滴！扫描到你含有约30%的【SOP圣体】基因。<br><br>💡这意味着当你觉得生活快失控、精神濒临崩溃时，你的终极自救机制是“建立物理秩序”，比如突然开始疯狂打扫房间。用微小秩序缝补破碎的心，是你的隐藏绝招。" }
+    };
+
+    let currentQ = 0;
+    let scores = { "A": 0, "B": 0, "C": 0, "D": 0 };
+
+    function startQuiz() {
+        document.getElementById('startPage').classList.add('hidden');
+        document.getElementById('quizPage').classList.remove('hidden');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        if (currentQ >= questions.length) {
+            submitQuiz();
+            return;
+        }
+        const qData = questions[currentQ];
+        document.getElementById('progressText').innerText = `进度 ${currentQ + 1} / ${questions.length}`;
+        document.getElementById('progressBar').style.width = (((currentQ) / questions.length) * 100) + '%';
+        document.getElementById('questionText').innerText = qData.q;
+        
+        const container = document.getElementById('optionsContainer');
+        container.innerHTML = '';
+        qData.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'btn option-btn';
+            btn.innerText = opt.text;
+            btn.onclick = () => {
+                let weight = (currentQ === 14 || currentQ === 15) ? 1.5 : 1;
+                scores[opt.type] += weight;
+                currentQ++;
+                renderQuestion();
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function submitQuiz() {
+        document.getElementById('progressBar').style.width = '100%';
+        setTimeout(() => {
+            document.getElementById('quizPage').classList.add('hidden');
+            document.getElementById('loadingPage').classList.remove('hidden');
+            setTimeout(() => { calculateAndShowResult(); }, 2000);
+        }, 300);
+    }
+
+    function calculateAndShowResult() {
+        let sortedScores = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+        let domType = sortedScores[0][0];
+        let auxType = sortedScores[1][0];
+        
+        if(sortedScores[1][1] === 0 || domType === auxType) { 
+            auxType = domType === 'A' ? 'B' : (domType === 'B' ? 'C' : 'A'); 
+        }
+
+        // 渲染主导板块
+        document.getElementById('dominantTitle').innerHTML = dominantData[domType].titleHTML;
+        document.getElementById('dominantBattery').innerText = "当前默认电量: " + dominantData[domType].battery;
+        document.getElementById('dominantShort').innerText = dominantData[domType].short;
+        document.getElementById('dominantDesc').innerText = dominantData[domType].desc;
+        document.getElementById('dominantPrescription').innerText = dominantData[domType].prescription;
+        document.getElementById('domImage').src = dominantData[domType].imgUrl;
+
+        // 渲染辅助板块
+        document.getElementById('auxiliaryTitle').innerHTML = auxiliaryData[auxType].titleHTML;
+        document.getElementById('auxiliaryDesc').innerHTML = auxiliaryData[auxType].desc;
+        document.getElementById('auxImage').src = auxiliaryData[auxType].imgUrl;
+        
+        document.getElementById('loadingPage').classList.add('hidden');
+        document.getElementById('resultPage').classList.remove('hidden');
+    }
+</script>
+</body>
+</html>
